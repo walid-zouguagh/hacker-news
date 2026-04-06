@@ -14,10 +14,7 @@ class AuthService {
       };
 
       // 2. Send the POST request
-      final response = await http.post(
-        Uri.parse(_loginUrl),
-        body: body,
-      );
+      final response = await http.post(Uri.parse(_loginUrl), body: body);
 
       // 3. Check for the 'set-cookie' header
       String? rawCookie = response.headers['set-cookie'];
@@ -43,6 +40,8 @@ class AuthService {
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
+    // await prefs.remove('session_cookie');
+    // await prefs.remove('username');
     await prefs.clear();
   }
 

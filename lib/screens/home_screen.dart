@@ -3,6 +3,7 @@ import 'package:hacker_news/providers/auth_provider.dart';
 import 'package:hacker_news/screens/create_post_screen.dart';
 import 'package:hacker_news/screens/login_screen.dart';
 import 'package:hacker_news/screens/webview_screen.dart';
+import 'package:hacker_news/services/delete_service.dart';
 import 'package:hacker_news/services/vote_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/post_provider.dart';
@@ -28,23 +29,43 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final postProvider = Provider.of<PostProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text("Hacker News"),
+        // Inside Scaffold -> AppBar -> actions: []
         actions: [
-          IconButton(
-            icon: const Icon(Icons.login),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
-              );
-            },
-          ),
+          // 1. Auth Toggle (Login or Logout)
+          authProvider.isLoggedIn
+              ? IconButton(
+                  icon: const Icon(Icons.logout),
+                  tooltip: 'Logout',
+                  onPressed: () async {
+                    await authProvider.logout();
+                  },
+                )
+              : IconButton(
+                  icon: const Icon(Icons.login),
+                  tooltip: 'Login',
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LoginScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+          // 2. The Refresh Button (DO NOT REMOVE THIS!)
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => postProvider.fetchPosts(),
+            tooltip: 'Refresh Posts',
+            onPressed: () {
+              // This triggers the fetchPosts() in your provider
+              Provider.of<PostProvider>(context, listen: false).fetchPosts();
+            },
           ),
         ],
       ),
@@ -56,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final post = postProvider.posts[index];
                 return PostTile(
                   post: post,
-
+                  currentUsername: authProvider.username,
                   // (WebView) will go here!
                   onTap: () {
                     if (post.url != null && post.url!.isNotEmpty) {
@@ -81,9 +102,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       context,
                       listen: false,
                     );
+                    final postProvider = Provider.of<PostProvider>(
+                      context,
+                      listen: false,
+                    );
 
                     if (!auth.isLoggedIn) {
-                      // PART 4 REQUIREMENT: Redirect to login
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -93,11 +117,60 @@ class _HomeScreenState extends State<HomeScreen> {
                       return;
                     }
 
+                    // call the service to send the vote to the server
                     bool success = await VoteService().upvote(post.id);
+
                     if (success) {
+                      // update the UI locally so the user sees the number change instantly
+                      // postProvider.incrementPostScore(post.id);
+
                       ScaffoldMessenger.of(
                         context,
                       ).showSnackBar(const SnackBar(content: Text("Upvoted!")));
+                    }
+                  },
+                  onDelete: () async {
+                    // 1. Double check with the user (Good UX)
+                    bool? confirm = await showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text("Delete Post?"),
+                        content: const Text(
+                          "Are you sure you want to remove this story?",
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text("Cancel"),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text("Delete"),
+                          ),
+                        ],
+                      ),
+                    );
+
+                    if (confirm == true) {
+                      bool success = await DeleteService().deletePost(post.id);
+                      if (success) {
+                        // 2. Remove from local list
+                        Provider.of<PostProvider>(
+                          context,
+                          listen: false,
+                        ).removePostLocally(post.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Post deleted.")),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              "Error: Cannot delete this post (too old or unauthorized).",
+                            ),
+                          ),
+                        );
+                      }
                     }
                   },
                 );
