@@ -2,26 +2,39 @@ import 'package:http/http.dart' as http;
 import 'auth_service.dart';
 
 class PostActionService {
-  final String _submitUrl = "https://news.ycombinator.com/r";
+  final String _submitPageUrl = "https://news.ycombinator.com/submit";
+  final String _postDestinationUrl = "https://news.ycombinator.com/r";
 
   Future<bool> createPost(String title, {String? url, String? text}) async {
     final authService = AuthService();
     final cookie = await authService.getCookie();
-
     if (cookie == null) return false;
 
     try {
-      // HN submission form expects these exact field names
+      // STEP 1: Get the submission page to find the 'fnid'
+      final getResponse = await http.get(
+        Uri.parse(_submitPageUrl),
+        headers: {'Cookie': cookie},
+      );
+
+      // STEP 2: Extract the fnid using Regex
+      // Look for: <input type="hidden" name="fnid" value="XXXXX">
+      final regExp = RegExp(r'name="fnid" value="([^"]+)"');
+      final match = regExp.firstMatch(getResponse.body);
+      
+      if (match == null) return false; // Could not find security token
+      final String fnid = match.group(1)!;
+
+      // STEP 3: Send the actual POST to /r
       final Map<String, String> body = {
+        'fnid': fnid,
         'title': title,
         'url': url ?? '',
         'text': text ?? '',
-        'parent': '', // Required by HN form logic
-        'goto': 'news',
       };
 
-      final response = await http.post(
-        Uri.parse(_submitUrl),
+      final postResponse = await http.post(
+        Uri.parse(_postDestinationUrl),
         headers: {
           'Cookie': cookie,
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -29,10 +42,12 @@ class PostActionService {
         body: body,
       );
 
-      // Usually, a successful post redirects (302) back to the home page
-      return response.statusCode == 302 || response.statusCode == 200;
+      // HN redirects (302) to the 'new' page on success
+      print("-----test response : ${postResponse.bodyBytes}");
+      print("-----test response end");
+      return postResponse.statusCode == 302 || postResponse.statusCode == 200;
     } catch (e) {
-      print("Error creating post: $e");
+      print("Submission error: $e");
       return false;
     }
   }
