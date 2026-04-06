@@ -25,7 +25,7 @@ class PostProvider with ChangeNotifier {
       // 2. Map all IDs to a list of Futures (Requests)
       // We fetch all of them at once to save time
       final List<Post> fetchedPosts = await Future.wait(
-        allIds.map((id) => _apiService.getPost(id)),
+        allIds.take(20).map((id) => _apiService.getPost(id)),
       );
 
       // 3. Filter out any nulls (in case some items failed to load)

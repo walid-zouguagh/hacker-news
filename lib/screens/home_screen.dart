@@ -129,6 +129,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       ).showSnackBar(const SnackBar(content: Text("Upvoted!")));
                     }
                   },
+                  onUnvote: () async {
+                    final auth = Provider.of<AuthProvider>(
+                      context,
+                      listen: false,
+                    );
+                    final postProvider = Provider.of<PostProvider>(
+                      context,
+                      listen: false,
+                    );
+
+                    if (!auth.isLoggedIn) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                      );
+                      return;
+                    }
+
+                    // call the service to send the vote to the server
+                    bool success = await VoteService().unvote(post.id);
+
+                    if (success) {
+                      // update the UI locally so the user sees the number change instantly
+                      // postProvider.incrementPostScore(post.id);
+
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text("Unvoted!")));
+                    }
+                  },
                   onDelete: () async {
                     // 1. Double check with the user (Good UX)
                     bool? confirm = await showDialog(

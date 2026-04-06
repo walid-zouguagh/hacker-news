@@ -8,7 +8,7 @@ class ApiService {
   static const String _baseUrl = 'https://hacker-news.firebaseio.com/v0';
 
   Future<List<int>> getTopStoryIds() async {
-    final response = await http.get(Uri.parse('$_baseUrl/topstories.json'));
+    final response = await http.get(Uri.parse('$_baseUrl/newstories.json'));
     if (response.statusCode == 200) {
       return List<int>.from(json.decode(response.body));
     } else {

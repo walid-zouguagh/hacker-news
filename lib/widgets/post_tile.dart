@@ -6,6 +6,7 @@ class PostTile extends StatelessWidget {
   final Post post;
   final VoidCallback onTap;
   final VoidCallback onUpvote;
+  final VoidCallback onUnvote;
   final String? currentUsername;
   final VoidCallback? onDelete;
 
@@ -14,6 +15,7 @@ class PostTile extends StatelessWidget {
     required this.post,
     required this.onTap,
     required this.onUpvote,
+    required this.onUnvote,
     required this.currentUsername,
     this.onDelete, // Made optional without 'required' since only owners use it
   });
@@ -28,11 +30,23 @@ class PostTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         // 2. The 'leading' is the Upvote button
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_upward),
-          color: Colors.orange,
-          onPressed: onUpvote,
+        leading: Column(
+          children: [
+            IconButton(
+              iconSize: 20,
+              icon: const Icon(Icons.keyboard_arrow_up),
+              color: Colors.orange,
+              onPressed: onUpvote,
+            ),
+            IconButton(
+              iconSize: 20,
+              icon: const Icon(Icons.keyboard_arrow_down),
+              color: Colors.orange,
+              onPressed: onUnvote,
+            ),
+          ],
         ),
+
         title: Text(
           post.title,
           style: const TextStyle(fontWeight: FontWeight.bold),
