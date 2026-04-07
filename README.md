@@ -3,7 +3,7 @@
 A full-featured mobile client for Hacker News built with **Flutter**, featuring custom authentication, real-time data fetching, and a reverse-engineered submission system.
 
 ## Getting Started
-
+```
 lib/
 ├── models/           # The "Blueprints" (Post, User Comment)
 ├── services/         # The "Engine" (API calls & Login logic)
@@ -11,7 +11,7 @@ lib/
 ├── widgets/          # The "Parts" (PostTile, CustomButton)
 ├── utils/            # The "Tools" (Time formatters, Constants)
 └── main.dart         # The "Entry Point" #hacker_news
-
+```
 
 
 ## 📌 Project Overview
