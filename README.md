@@ -64,7 +64,7 @@ The app follows a clean **Provider-Service** pattern:
 
 1.  **Clone the repository:**
     ```bash
-    git clone [https://learn.zone01oujda.ma/git/wzouguag/hacker-news.git](https://learn.zone01oujda.ma/git/wzouguag/hacker-news.git)
+    git clone [https://github.com/walid-zouguagh/hacker_news.git](https://github.com/walid-zouguagh/hacker_news.git)
     ```
 2.  **Install dependencies:**
     ```bash
@@ -98,6 +98,7 @@ To display all 500 top stories efficiently, the app utilizes `Future.wait` to pe
 ## 👨‍💻 Author
 **Walid Zouguagh**
 *Software Developer (Backend & Mobile)*
+[GitHub Profile](https://github.com/walid-zouguagh)
 
 **ADNANE EL MIR**
 *Software Developer (Backend & Mobile)*
