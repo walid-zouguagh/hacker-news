@@ -17,7 +17,7 @@ class PostProvider with ChangeNotifier {
 
     try {
       _allIds = await _apiService.getNewStoryIds();
-      _allIds.insert(0, 47671565);
+      // _allIds.insert(0, 47672821);
       final List<Post> fetchedPosts = await Future.wait(
         _allIds.take(10).map((id) => _apiService.getPost(id)),
       );

@@ -13,28 +13,28 @@ class DeleteService {
     try {
       // 1. Visit the item page to find the delete 'fnid'
       final itemPage = await http.get(
-        Uri.parse("$_baseUrl/item?id=$postId"),
+        Uri.parse("$_baseUrl/delete-confirm?id=$postId"),
         headers: {'Cookie': cookie},
       );
 
       // 2. Extract the delete link/token using Regex
-      final regExp = RegExp(r'delete-confirm\?id=\d+&fnid=([^"]+)');
+      final regExp = RegExp(r'name="hmac" value="([^"]+)"');
       final match = regExp.firstMatch(itemPage.body);
 
       if (match == null) {
         return ServiceResult(success: false, message: "Could not find deletion token. Post might be too old or not yours.");
       }
-      final String fnid = match.group(1)!;
+      final String hmac = match.group(1)!;
 
       // 3. Send the actual deletion confirmation with Request to capture redirect location
-      final request = http.Request('POST', Uri.parse("$_baseUrl/xderp"))
+      final request = http.Request('POST', Uri.parse("$_baseUrl/xdelete"))
         ..headers.addAll({
           'Cookie': cookie,
           'Content-Type': 'application/x-www-form-urlencoded',
         })
         ..bodyFields = {
           'id': postId.toString(),
-          'fnid': fnid,
+          'hmac': hmac,
           'd': 'yes',
         }
         ..followRedirects = false;
