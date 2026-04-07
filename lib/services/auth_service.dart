@@ -49,4 +49,9 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('session_cookie');
   }
+
+  Future<String?> getUsername() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('username');
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/service_result.dart';
 import '../services/post_action_service.dart';
 
 class CreatePostScreen extends StatefulWidget {
@@ -19,8 +20,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    
-    bool success = await PostActionService().createPost(
+
+    ServiceResult result = await PostActionService().createPost(
       _titleController.text,
       url: _urlController.text.isNotEmpty ? _urlController.text : null,
       text: _textController.text.isNotEmpty ? _textController.text : null,
@@ -28,15 +29,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     setState(() => _isLoading = false);
 
-    if (success) {
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Post submitted successfully!")),
-      );
+    if (result.success) {
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Post submitted successfully!")),
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to submit post. Check your login.")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message ?? "Failed to submit post.")),
+        );
+      }
     }
   }
 
@@ -59,20 +64,31 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 controller: _urlController,
                 decoration: const InputDecoration(labelText: "URL (Optional)"),
               ),
-              const Center(child: Padding(padding: EdgeInsets.all(8.0), child: Text("OR"))),
+              const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(8.0), child: Text("OR"))),
               TextFormField(
                 controller: _textController,
                 decoration: const InputDecoration(labelText: "Text (Optional)"),
                 maxLines: 4,
               ),
               const SizedBox(height: 24),
-              _isLoading 
-                ? const Center(child: CircularProgressIndicator()) 
-                : ElevatedButton(onPressed: _submit, child: const Text("Submit Post")),
+              _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ElevatedButton(
+                      onPressed: _submit, child: const Text("Submit Post")),
             ],
           ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _urlController.dispose();
+    _textController.dispose();
+    super.dispose();
   }
 }

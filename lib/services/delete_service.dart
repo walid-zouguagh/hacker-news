@@ -1,13 +1,14 @@
 import 'package:http/http.dart' as http;
+import '../models/service_result.dart';
 import 'auth_service.dart';
 
 class DeleteService {
   final String _baseUrl = "https://news.ycombinator.com";
 
-  Future<bool> deletePost(int postId) async {
+  Future<ServiceResult> deletePost(int postId) async {
     final authService = AuthService();
     final cookie = await authService.getCookie();
-    if (cookie == null) return false;
+    if (cookie == null) return ServiceResult(success: false, message: "Not logged in.");
 
     try {
       // 1. Visit the item page to find the delete 'fnid'
@@ -17,31 +18,48 @@ class DeleteService {
       );
 
       // 2. Extract the delete link/token using Regex
-      // Usually looks like: href="delete-confirm?id=XXXX&fnid=YYYY"
       final regExp = RegExp(r'delete-confirm\?id=\d+&fnid=([^"]+)');
       final match = regExp.firstMatch(itemPage.body);
 
-      if (match == null) return false; // Post is likely too old to delete or not yours
+      if (match == null) {
+        return ServiceResult(success: false, message: "Could not find deletion token. Post might be too old or not yours.");
+      }
       final String fnid = match.group(1)!;
 
-      // 3. Send the actual deletion confirmation
-      final response = await http.post(
-        Uri.parse("$_baseUrl/xderp"), // HN uses /xderp for confirmation actions
-        headers: {
+      // 3. Send the actual deletion confirmation with Request to capture redirect location
+      final request = http.Request('POST', Uri.parse("$_baseUrl/xderp"))
+        ..headers.addAll({
           'Cookie': cookie,
           'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: {
+        })
+        ..bodyFields = {
           'id': postId.toString(),
           'fnid': fnid,
-          'd': 'yes', // 'd' stands for delete
-        },
-      );
+          'd': 'yes',
+        }
+        ..followRedirects = false;
 
-      return response.statusCode == 302 || response.statusCode == 200;
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      final String responseBody = response.body.toLowerCase();
+      final String location = response.headers['location']?.toLowerCase() ?? "";
+
+      if (location.contains("toofast") || 
+          location.contains("slow-down") ||
+          responseBody.contains("too fast") || 
+          responseBody.contains("slow down")) {
+        return ServiceResult(success: false, message: "You are deleting too fast. Please slow down. Thanks.");
+      }
+
+      // Successful deletion usually results in a 302 redirect
+      if (response.statusCode == 302 || response.statusCode == 200) {
+        return ServiceResult(success: true);
+      }
+      
+      return ServiceResult(success: false, message: "Unknown error during deletion.");
     } catch (e) {
-      print("Delete error: $e");
-      return false;
+      return ServiceResult(success: false, message: "Delete error: $e");
     }
   }
 }

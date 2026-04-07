@@ -6,6 +6,8 @@ class Post {
   final int descendants; // Total comments
   final int time; // Unix timestamp
   final String? url; // Link for WebView
+  final String? text; // The post description/body
+  final List<int> kids; // The IDs of the post's comments
 
   Post({
     required this.id,
@@ -15,6 +17,8 @@ class Post {
     required this.descendants,
     required this.time,
     this.url,
+    this.text,
+    this.kids = const [],
   });
 
   // Factory constructor to create a Post from JSON
@@ -27,6 +31,8 @@ class Post {
       descendants: json['descendants'] ?? 0,
       time: json['time'] ?? 0,
       url: json['url'],
+      text: json['text'],
+      kids: List<int>.from(json['kids'] ?? []),
     );
   }
 }

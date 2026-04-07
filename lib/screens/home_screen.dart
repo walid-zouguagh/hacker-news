@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:hacker_news/providers/auth_provider.dart';
+import 'package:hacker_news/models/service_result.dart';
+import 'package:hacker_news/screens/comments_screen.dart';
 import 'package:hacker_news/screens/create_post_screen.dart';
 import 'package:hacker_news/screens/login_screen.dart';
 import 'package:hacker_news/screens/webview_screen.dart';
+import 'package:hacker_news/services/comment_service.dart';
 import 'package:hacker_news/services/delete_service.dart';
 import 'package:hacker_news/services/vote_service.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -24,6 +29,19 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.microtask(
       () => Provider.of<PostProvider>(context, listen: false).fetchPosts(),
     );
+
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 200) {
+        Provider.of<PostProvider>(context, listen: false).loadMore();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -33,7 +51,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Hacker News"),
+        title: Text(authProvider.isLoggedIn 
+          ? "HN (${authProvider.username})" 
+          : "Hacker News"),
         // Inside Scaffold -> AppBar -> actions: []
         actions: [
           // 1. Auth Toggle (Login or Logout)
@@ -71,14 +91,80 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: postProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              itemCount: postProvider.posts.length,
-              itemBuilder: (context, index) {
+          : RefreshIndicator(
+              onRefresh: () async {
+                await Provider.of<PostProvider>(context, listen: false).fetchPosts();
+              },
+              child: ListView.builder(
+                controller: _scrollController,
+                itemCount: postProvider.posts.length,
+                itemBuilder: (context, index) {
                 final post = postProvider.posts[index];
                 return PostTile(
                   post: post,
                   currentUsername: authProvider.username,
-                  // (WebView) will go here!
+                  onViewComments: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CommentsScreen(post: post),
+                      ),
+                    );
+                  },
+                  onComment: () async {
+                    if (!authProvider.isLoggedIn) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                      );
+                      return;
+                    }
+
+                    final controller = TextEditingController();
+                    bool? confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text("Add Comment"),
+                        content: TextField(
+                          controller: controller,
+                          decoration: const InputDecoration(
+                            hintText: "Enter your comment...",
+                          ),
+                          maxLines: 3,
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text("Cancel"),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text("Submit"),
+                          ),
+                        ],
+                      ),
+                    );
+
+                    if (confirmed == true && controller.text.isNotEmpty) {
+                      ServiceResult result = await CommentService().addComment(
+                        post.id,
+                        controller.text,
+                      );
+                      if (result.success) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("Comment added!")),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result.message ?? "Failed to add comment."),
+                          ),
+                        );
+                      }
+                    }
+                  },
                   onTap: () {
                     if (post.url != null && post.url!.isNotEmpty) {
                       Navigator.push(
@@ -89,20 +175,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       );
                     } else {
-                      // Some HN posts are "Ask HN" (text only), they don't have URLs
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("This post has no external link."),
+                      // Navigate to comments if no URL
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CommentsScreen(post: post),
                         ),
                       );
                     }
                   },
                   onUpvote: () async {
                     final auth = Provider.of<AuthProvider>(
-                      context,
-                      listen: false,
-                    );
-                    final postProvider = Provider.of<PostProvider>(
                       context,
                       listen: false,
                     );
@@ -117,13 +200,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       return;
                     }
 
-                    // call the service to send the vote to the server
                     bool success = await VoteService().upvote(post.id);
-
                     if (success) {
-                      // update the UI locally so the user sees the number change instantly
-                      // postProvider.incrementPostScore(post.id);
-
                       ScaffoldMessenger.of(
                         context,
                       ).showSnackBar(const SnackBar(content: Text("Upvoted!")));
@@ -134,10 +212,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       context,
                       listen: false,
                     );
-                    final postProvider = Provider.of<PostProvider>(
-                      context,
-                      listen: false,
-                    );
 
                     if (!auth.isLoggedIn) {
                       Navigator.push(
@@ -149,13 +223,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       return;
                     }
 
-                    // call the service to send the vote to the server
                     bool success = await VoteService().unvote(post.id);
-
                     if (success) {
-                      // update the UI locally so the user sees the number change instantly
-                      // postProvider.incrementPostScore(post.id);
-
                       ScaffoldMessenger.of(
                         context,
                       ).showSnackBar(const SnackBar(content: Text("Unvoted!")));
@@ -184,8 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
 
                     if (confirm == true) {
-                      bool success = await DeleteService().deletePost(post.id);
-                      if (success) {
+                      ServiceResult result = await DeleteService().deletePost(post.id);
+                      if (result.success) {
                         // 2. Remove from local list
                         Provider.of<PostProvider>(
                           context,
@@ -196,9 +265,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              "Error: Cannot delete this post (too old or unauthorized).",
+                              result.message ?? "Error: Cannot delete this post.",
                             ),
                           ),
                         );
@@ -208,6 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+          ),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.add),
         onPressed: () {

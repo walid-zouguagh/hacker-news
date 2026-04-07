@@ -1,0 +1,108 @@
+Overview
+Hacker News is a Flutter application that recreates the popular social news website focused on computer science and entrepreneurship. The app enables users to browse, post, comment, and vote on stories using the official HackerNews API. It solves the problem of accessing Hacker News content natively on mobile with full authentication and interaction support.
+
+Role-play
+You have been hired as mobile developers at a tech media startup. The company wants to launch a fully-featured Hacker News client so that thousands of developers and entrepreneurs can stay connected to the latest stories on the go. Your mission is to create a mobile app that lets users browse, post, comment, and vote seamlessly using the official HackerNews API. The product manager expects the app to support authentication, content viewing via WebView, and all core user interactions available on the website.
+
+Learning Objectives
+Through this project, you will learn to:
+
+Implement external REST API integration using the HackerNews API
+
+Design user authentication flows by reverse-engineering web login processes
+
+Integrate WebView for displaying web content within a mobile app
+
+Build interactive lists with voting, commenting, and metadata display
+
+Analyze HTTP request patterns to replicate website functionality in a mobile client
+
+Instructions
+Part 1: API Integration and Post Display
+Integrate with the HackerNews API to fetch and display posts.
+
+Display a list of all fetched posts on the main screen using a scrollable ListView.
+
+Each post must show:
+
+The username of the post creator
+
+The total number of upvotes
+
+The total number of comments
+
+The submission time of the post
+
+Part 2: WebView Integration
+Implement WebView functionality to display post content.
+
+When a user taps on a post, open the associated link in a WebView.
+
+The user must be able to navigate back to the main page from the WebView.
+
+The WebView must properly load and display the linked content.
+
+Part 3: Authentication System
+Implement login functionality using actual Hacker News credentials.
+
+Include a login button on the main screen.
+
+When tapped, display a login page with fields for username and password.
+
+Users must be able to log in with their actual Hacker News credentials.
+
+Register an account on the Hacker News website first.
+
+Study how login works on the website and replicate the authentication flow in the app.
+
+Maintain the user session after successful login.
+
+Include a logout button that ends the session and returns the user to a non-authenticated state.
+
+Important: You must reverse-engineer the login process from the actual Hacker News website. Study the network requests and replicate the authentication flow.
+
+Part 4: User Actions (Authenticated Only)
+When users are logged in, they must be able to perform the following actions:
+
+Create Posts: Provide a form with fields for title and either URL or text/description. The post must be submitted to Hacker News via the API.
+
+Delete Posts: Users can delete their own posts only.
+
+Upvote Posts: Users can upvote posts and remove (hide) their upvotes.
+
+Comment on Posts: Users can add comments to any post.
+
+Protected Actions: If a non-logged-in user attempts to create, delete, upvote, or comment on a post, the app must redirect them to the login page.
+
+Bonus
+Enhance your Hacker News app with these optional features:
+
++ Implement reply to comments functionality.
+
++ Add pull-to-refresh to update the post list.
+
++ Display comment threads with proper indentation.
+
++ Add filtering by post type (story, ask, show, job).
+
++ Implement infinite scroll for loading more posts.
+
++ Add offline mode with cached posts.
+
++ Include user profiles showing post and comment history.
+
++ Add search functionality for posts.
+
+Submission
+The project must be a valid Flutter project that builds and runs successfully. Include a README.md with project documentation.
+
+Tips
+Study the network requests on the Hacker News website using browser developer tools before implementing authentication.
+
+Use the http package for API calls and handle network errors gracefully.
+
+Cache post data locally to reduce redundant API calls and improve performance.
+
+Test all authenticated actions on the actual Hacker News website to confirm they reflect correctly.
+
+Keep your API service layer separate from UI code for maintainability.

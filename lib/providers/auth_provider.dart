@@ -12,9 +12,10 @@ class AuthProvider with ChangeNotifier {
   // Check if a session exists on app startup
   Future<void> checkLoginStatus() async {
     final cookie = await _authService.getCookie();
+    final user = await _authService.getUsername();
     if (cookie != null) {
       _isLoggedIn = true;
-      // In a real app, you'd load the saved username from SharedPreferences here too
+      _username = user;
       notifyListeners();
     }
   }

@@ -5,36 +5,47 @@ import '../services/api_service.dart';
 class PostProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
   List<Post> _posts = [];
+  List<int> _allIds = [];
   bool _isLoading = false;
 
   List<Post> get posts => _posts;
   bool get isLoading => _isLoading;
-
-  // lib/providers/post_provider.dart
-
-  // lib/providers/post_provider.dart
 
   Future<void> fetchPosts() async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      // 1. Get the full list of 500 IDs
-      final List<int> allIds = await _apiService.getTopStoryIds();
-
-      // 2. Map all IDs to a list of Futures (Requests)
-      // We fetch all of them at once to save time
+      _allIds = await _apiService.getNewStoryIds();
+      _allIds.insert(0, 47671565);
       final List<Post> fetchedPosts = await Future.wait(
-        allIds.take(20).map((id) => _apiService.getPost(id)),
+        _allIds.take(10).map((id) => _apiService.getPost(id)),
       );
 
-      // 3. Filter out any nulls (in case some items failed to load)
       _posts = fetchedPosts.where((post) => post != null).toList();
+
     } catch (e) {
-      print("Error fetching all posts: $e");
+      print("Error fetching posts: $e");
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_posts.length >= _allIds.length) return;
+    
+    final int nextCount = (_posts.length + 10).clamp(0, _allIds.length);
+    final List<int> nextIds = _allIds.sublist(_posts.length, nextCount);
+
+    try {
+      final List<Post> nextPosts = await Future.wait(
+        nextIds.map((id) => _apiService.getPost(id)),
+      );
+      _posts.addAll(nextPosts.where((post) => post != null).toList());
+      notifyListeners();
+    } catch (e) {
+      print("Error loading more posts: $e");
     }
   }
 

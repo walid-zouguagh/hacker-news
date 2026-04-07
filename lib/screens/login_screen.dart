@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,7 +17,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleLogin() async {
     setState(() => _isLoading = true);
     
-    bool success = await AuthService().login(
+    // 1. Get the AuthProvider
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    // 2. Call login on the provider, not the service
+    bool success = await authProvider.login(
       _userController.text, 
       _passController.text
     );
@@ -24,14 +29,18 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      Navigator.pop(context); // Go back to Home
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Logged in successfully!")),
-      );
+      if (mounted) {
+        Navigator.pop(context); // Go back to Home
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Logged in successfully!")),
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Login failed. Check credentials.")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Login failed. Check credentials.")),
+        );
+      }
     }
   }
 
